@@ -384,3 +384,32 @@ rules:
       still contain many direct `c.JSON(entity)` calls; that legacy does NOT bless
       the pattern — on this specific point this rule overrides
       `u-follow-local-convention`, and new or modified handlers must translate.
+
+  - id: ed-k8s-one-file-per-kind
+    topic: Workflow
+    severity: nit
+    lintable: true
+    sources: ["vini-telegram-2026-11-30#7957"]
+    principle: >
+      In a project's `k8s/` folder, keep every manifest of the same kind in ONE file named
+      after the kind — `ingress.yml`, `deployment.yml`, `secret.yml`, `<crd>.yml` — with the
+      resources separated by `---`. Do not split a kind across files named after individual
+      resources (`ingress.public.yml`, `ingress-admin.yaml`, `deployment.ui.yaml`). This
+      applies to every kind, CRDs included (HTTPRoute, Kustomization, ScaledObject, ...).
+    wrong:
+      description: One file per resource; the file name never matches the resource name.
+      code: |
+        k8s/
+          ingress.yaml           # internal ingress
+          ingress.public.yml     # public routes
+          ingress-admin.yaml     # /wp-admin basic auth
+    right:
+      description: One file per kind; resources separated by `---`.
+      code: |
+        k8s/
+          ingress.yml            # internal, public and admin Ingress objects, split by ---
+          deployment.yml
+    reason: >
+      File names chosen per resource drift from the resource's `metadata.name`, so finding
+      "the public ingress" means opening several files. One file per kind is a predictable
+      place to search within, and `kubectl apply -f k8s/` behaves the same either way.
