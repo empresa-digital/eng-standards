@@ -389,13 +389,17 @@ rules:
     topic: Workflow
     severity: nit
     lintable: true
-    sources: ["vini-telegram-2026-11-30#7957"]
+    sources: ["vini-telegram-2026-11-30#7957", "vini-telegram-2026-11-30#7970"]
     principle: >
-      In a project's `k8s/` folder, keep every manifest of the same kind in ONE file named
-      after the kind — `ingress.yml`, `deployment.yml`, `secret.yml`, `<crd>.yml` — with the
+      In a service's own `k8s/` folder, keep every manifest of the same kind in ONE file named
+      after the kind — `ingress.yml`, `deployment.yml`, `service.yml`, `<crd>.yml` — with the
       resources separated by `---`. Do not split a kind across files named after individual
       resources (`ingress.public.yml`, `ingress-admin.yaml`, `deployment.ui.yaml`). This
       applies to every kind, CRDs included (HTTPRoute, Kustomization, ScaledObject, ...).
+      Scope: only the per-service `k8s/` folders. The `flux/` tree groups by a different
+      criterion (one Kustomization file per service) and is NOT covered. Secrets are never
+      committed under `k8s/` at all, whatever the file name — values are created by hand in
+      the cluster; the deployment only references the Secret by name.
     wrong:
       description: One file per resource; the file name never matches the resource name.
       code: |
@@ -404,11 +408,11 @@ rules:
           ingress.public.yml     # public routes
           ingress-admin.yaml     # /wp-admin basic auth
     right:
-      description: One file per kind; resources separated by `---`.
+      description: One file per kind; resources separated by `---`; no Secret manifest.
       code: |
         k8s/
           ingress.yml            # internal, public and admin Ingress objects, split by ---
-          deployment.yml
+          deployment.yml         # envFrom: secretRef: name: <service>  (Secret lives in the cluster)
     reason: >
       File names chosen per resource drift from the resource's `metadata.name`, so finding
       "the public ingress" means opening several files. One file per kind is a predictable
