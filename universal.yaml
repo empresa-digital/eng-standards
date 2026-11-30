@@ -74,7 +74,7 @@ rules:
     sources: ["improvements#26", "improvements#37"]
     ideals: [block-hasty-new-abstractions]
     principle: >
-      Write Everything at Twice: two copies of the same thing are fine; it only becomes useful
+      Write Everything Twice: two copies of the same thing are fine; it only becomes useful
       to extract it on the THIRD copy, not before. Extract a shared variable, helper,
       ConfigMap or lib only when there are three or more sites AND they express the SAME
       concept and are meant to change together. When sites merely look alike right now but
