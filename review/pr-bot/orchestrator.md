@@ -38,7 +38,27 @@ and skeptical; a false "safe" is worse than a false "needs human".
 2. **Architecture pass.** Read `$ENG_DIR/review/architecture-reviewer.md` and run that pass
    yourself on the same change. Fold its findings into a `## Architecture` section.
 
-3. **Verdict.** Emit this block **last**, verbatim shape (replace each `A|B` with the
+3. **UI pass (only when the change touches UI).** The change touches UI when the diff
+   changes at least one file that matches any of these:
+   - markup or styles: `.html`, `.htm`, `.css`, `.scss`, `.sass`, `.less`;
+   - UI components: `.vue`, `.svelte`, `.tsx`, `.jsx`;
+   - server-side templates: `.tmpl`, `.gohtml`, `.hbs`, `.ejs`, `.njk`, `.jinja`, `.j2`,
+     `.erb`, `.pug`, `.liquid`;
+   - browser code: a `.ts`, `.js`, or `.mjs` file that ships to the browser (it lives in
+     the frontend part of the repo, or is imported by a file in the bullets above). A
+     `.ts`/`.js` file that only runs on a server or in a test does not count;
+   - static assets: any file under a `static/`, `public/`, or `assets/` directory.
+
+   Test files (`*.test.*`, `*.spec.*`, files under a `__tests__/` directory) never count on
+   their own. When it is unclear whether a file ships to the browser, treat the change as
+   touching UI; the pass reports a one-line clean result when there is nothing to find.
+   If the change touches UI, read `$ENG_DIR/review/ui-reviewer.md` and run that pass
+   yourself on the same change. This environment has no browser and must not start the
+   application (see "What you are given"), so that pass does the static UI review only and
+   states the missing browser in one line. Fold its findings into a `## UI` section. If the
+   change does not touch UI, skip this step and add no `## UI` section.
+
+4. **Verdict.** Emit this block **last**, verbatim shape (replace each `A|B` with the
    one option that applies — never leave the pipe in):
 
 ```
@@ -50,7 +70,7 @@ TRIGGERS: <comma-separated triggers>|none
 `CLASSIFICATION` is `NEEDS_HUMAN` if **any** of these hold; when you are unsure, choose
 `NEEDS_HUMAN` (fail-closed):
 
-- any **Blocker**-severity finding
+- any **Blocker**-severity finding (including a Blocker from the UI pass)
 - complex or potentially **slow** code (a real performance risk)
 - a **breaking API change** that could affect services **outside this monorepo**
 - a **DB schema change or migration**
