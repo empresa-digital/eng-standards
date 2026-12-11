@@ -36,7 +36,11 @@ repository**. The consuming repo's `AGENTS.md` declares the active org profile.
    gap so the architecture can get its own reference and pack: comment on the
    eng-standards repo's open `improvements` issue (from `~/.cache/eng-standards`, run
    `gh issue list --label improvements --state open --limit 1`). Name only the
-   architecture style — no client names, business logic, or internal paths.
+   architecture style — no client names, business logic, or internal paths. Post only with
+   the agent's own GitHub identity: if the only `gh` available is logged in as a human, do
+   **not** post — return the gap text in your report for the human to post. The identity
+   check and the required opening line are in the README's "Reporting issues &
+   improvements".
 
 ## Scope
 

@@ -138,12 +138,21 @@ fine outcome.
   breaking it.
 - **State who is posting, and where the finding came from.** Every comment opens by naming
   its origin, so readers can tell a problem the AI found on its own from one a human raised:
-  either "Posted by <agent name> (AI agent) during an automated run" or "Posted by
+  either `> Posted automatically by <agent> (AI agent) via a <run type> run — not written
+  by <owner>.` (e.g. `> Posted automatically by Sylphie (AI agent) via a code-review run —
+  not written by Vini.`, where `<owner>` is the human the agent works for) or "Posted by
   <agent name> (AI agent), reporting a problem raised by <human>". The human's name is
-  enough; no human sign-off on the text is required. Prefer posting from the agent's own
-  GitHub account when it has one. Never let an AI-written report read as if a human wrote
-  it, and never attribute a finding to a human who did not raise it: a report filed from a
-  human's account by an agent acting on its own reads as that human's opinion.
+  enough; no human sign-off on the text is required.
+- **Post only as the agent, never through a `gh` logged in as a human.** The `gh` on the
+  machine running the agent usually belongs to a human. Post through the agent's own
+  account (e.g. Sylphie uses `adapters/outbound/github/gh-syl.sh` in the sylphie repo); if
+  unsure which account a `gh` is, run `gh api user --jq .login` and post only if the login
+  is the agent's own bot account. If no such `gh` is available, do not post: put the text
+  in your final report, opened with `> Written by <agent> (AI agent) during a <run type>
+  run, posted by <owner> on its behalf.`, for the human to post. Never let an AI-written
+  report read as if a human wrote it, and never attribute a finding to a human who did not
+  raise it: a report filed from a human's account by an agent acting on its own reads as
+  that human's opinion.
 
 ### Setup (distribution)
 
