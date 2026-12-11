@@ -16,10 +16,12 @@ to keep context small:
   + the active org profile
 - `.vue` / `.js` files → `universal.yaml` + `packs/frontend-vue.yaml` + `packs/testing.yaml`
   + the active org profile
-- a diff that touches UI (markup, styles, UI components, templates, browser code, static
-  assets; the exact test is in `review/pr-bot/orchestrator.md`, step "UI pass") →
-  additionally run `review/ui-reviewer.md` as its own review pass; it reads the consuming
-  repo's root `UI-REVIEW.md` (template: `references/ui-review-template.md`)
+- any diff that can affect a user flow, backend-only changes included (skipped only for
+  docs-only, tests-only, no-runtime-effect tooling, or no-behavior-effect changes; the exact
+  skip list is in `review/pr-bot/orchestrator.md`, step "UI pass") → additionally run
+  `review/ui-reviewer.md` as its own review pass; it checks the affected flows plus the
+  critical flows in the consuming repo's root `UI-REVIEW.md` (template:
+  `references/ui-review-template.md`)
 - SQL / migrations → `universal.yaml` + `packs/database.yaml` + active org profile
 - always also load `packs/git.yaml` for commit/branch work and `packs/planning.yaml`
   when decomposing tasks

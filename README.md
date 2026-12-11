@@ -26,7 +26,7 @@ orgs/                   # bind to a tool OR a house convention — do NOT travel
   empresa-digital.yaml  # one file per company; swap at a new job
 review/
   reviewer.md           # adversarial reviewer prompt
-  ui-reviewer.md        # UI pass, run only when a diff touches UI
+  ui-reviewer.md        # UI pass: affected + critical user flows (skip list: pr-bot/orchestrator.md step 3)
 scripts/
   validate.py           # CI schema-check
   eval.py               # eval: does the reviewer catch our own rules?
