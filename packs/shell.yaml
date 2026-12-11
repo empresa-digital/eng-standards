@@ -80,15 +80,21 @@ rules:
     lintable: false
     sources: ["improvements#37 (2026-11-15)", "improvements#37 (2026-11-11)"]
     principle: >
-      Never make `test && action` the last statement of a block — a function, a loop
-      body, a `{ }` group, or the script itself; write `if test; then action; fi`
-      there. Mid-block, `test && action` is fine because a later statement sets the
-      block's status (an explicit trailing `return 0` also makes it safe).
+      `test && action` has exit status 1 whenever `test` is false, because `action`
+      never runs and the list's status is the status of the last command that did. A
+      block (function, loop body, `{ }` group, or the script itself) returns the status
+      of its last statement, so a block that ends in `test && action` returns 1 every
+      time the final test is false, and under `set -e` that non-zero status aborts the
+      caller. Write `if test; then action; fi` as the last statement instead: an `if`
+      whose condition is false returns 0. Mid-block, `test && action` is fine because a
+      later statement sets the block's status (an explicit trailing `return 0` also
+      makes it safe).
     wrong:
       description: >
-        When the last `[[ ]]` is false, the `&&` list returns 1, so the loop/function
-        returns 1 — and under `set -e` the caller exits; in `{ } | consumer` under
-        pipefail the pipeline fails.
+        The loop's last iteration checks a healthy unit: `[[ ]]` is false, `alert` does
+        not run, the `&&` list returns 1, so the loop and the function return 1. Under
+        `set -e` the caller exits, as if something had failed; in `{ } | consumer`
+        under pipefail the pipeline fails the same way.
       code: |
         set -e
         notify_failures() {
