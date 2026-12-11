@@ -46,8 +46,10 @@ and runs `run.sh … --post`. It only comments — never merges or approves.
 1. Fetches the PR diff + metadata via `gh`.
 2. Checks the PR head into a throwaway `git worktree` (never disturbs your working
    tree or current branch).
-3. Runs `review/reviewer.md` then `review/architecture-reviewer.md` as a single
-   top-level orchestration (`review/pr-bot/orchestrator.md`), against the full repo.
+3. Runs `review/reviewer.md` then `review/architecture-reviewer.md` (plus
+   `review/ui-reviewer.md` unless the diff cannot affect a user flow; the skip list is in
+   `orchestrator.md` step 3) as a single top-level orchestration
+   (`review/pr-bot/orchestrator.md`), against the full repo.
 4. Parses a machine verdict and posts a comment: a SAFE line or a "human review
    required" line with the triggers, plus the full review folded in a `<details>`
    block. The comment's language and its fixed strings come from the org profile's

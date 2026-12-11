@@ -16,6 +16,12 @@ to keep context small:
   + the active org profile
 - `.vue` / `.js` files → `universal.yaml` + `packs/frontend-vue.yaml` + `packs/testing.yaml`
   + the active org profile
+- any diff that can affect a user flow, backend-only changes included (skipped only for
+  docs-only, tests-only, no-runtime-effect tooling, or no-behavior-effect changes; the exact
+  skip list is in `review/pr-bot/orchestrator.md`, step "UI pass") → additionally run
+  `review/ui-reviewer.md` as its own review pass; it checks the affected flows plus the
+  critical flows in the consuming repo's root `UI-REVIEW.md` (template:
+  `references/ui-review-template.md`)
 - SQL / migrations → `universal.yaml` + `packs/database.yaml` + active org profile
 - bash scripts (`.sh`/`.bash`, or an extensionless file with a bash shebang) →
   `universal.yaml` + `packs/shell.yaml`

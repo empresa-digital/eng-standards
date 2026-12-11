@@ -15,6 +15,12 @@ and skeptical; a false "safe" is worse than a false "needs human".
   own CI already does. Read that file for the test verdict; if checks are still pending or
   absent, state that in one line and review statically instead of reporting the missing
   tooling as a limitation.
+- A browser and a running application are **not** guaranteed. Check your tool list: a live
+  UI walk needs a browser-automation tool (for example a Playwright or Chrome DevTools MCP
+  tool). Starting the application counts as running a build, which the bullet above
+  forbids, so a live walk is possible only when you also have a URL where the change is
+  already running. No such URL is supplied today, so in practice the UI pass (step 3)
+  reviews statically; never run the start command from the repo's `UI-REVIEW.md`.
 - The rule library root is: `$ENG_DIR`
 - The active org profile for this repo is: `$ORG_PROFILE` (relative to `$ENG_DIR/orgs/`).
 - You have network access (`WebFetch`/`WebSearch`) and a curated set of read-only
@@ -38,7 +44,36 @@ and skeptical; a false "safe" is worse than a false "needs human".
 2. **Architecture pass.** Read `$ENG_DIR/review/architecture-reviewer.md` and run that pass
    yourself on the same change. Fold its findings into a `## Architecture` section.
 
-3. **Verdict.** Emit this block **last**, verbatim shape (replace each `A|B` with the
+3. **UI pass (run it unless the change cannot affect what a user does).** The UI pass
+   walks the user flows the change could break, as a lay user, on desktop and mobile, and
+   also reviews the changed UI code statically. A change does not need to touch UI files
+   to break a flow: a backend-only change (an API field renamed, an endpoint's status code
+   changed, a validation tightened) can break login or checkout just as well. So run this
+   pass on every change **except** when every changed file falls into one of these:
+   - documentation only: `.md` files, `docs/`, code comments, or the PR's own description;
+   - tests only: test files (`*.test.*`, `*.spec.*`, `*_test.go`, files under `__tests__/`
+     or `testdata/`), fixtures, and test helpers;
+   - tooling with no runtime effect: linter, formatter, or editor config, the review rule
+     library itself, or scripts that only run on a developer machine;
+   - the repository has no user interface at all (no frontend code, no server-side
+     templates, no UI entrypoint), for example a library or a CLI;
+   - a change with no behavior effect on any user flow, for example renaming a local
+     variable, swapping one logging adapter for another, or refactoring an adapter that is
+     covered by exhaustive tests.
+
+   When unsure whether a change can affect a user flow, run the pass. If you skip it, add
+   no `## UI` section.
+
+   To run it, read `$ENG_DIR/review/ui-reviewer.md` and run that pass yourself on the same
+   change. It checks only the flows the change plausibly affects plus the critical flows
+   listed in the repository's root `UI-REVIEW.md` (for example login and payments), not
+   every flow. Whenever the pass runs, its result is a `## UI` section, whether the review
+   was live (in a browser) or static. A clean result is that heading followed by exactly
+   one line. If you have no browser-automation tool or cannot start the application (see
+   "What you are given"), the pass does the static review only and says so in one line
+   inside the `## UI` section.
+
+4. **Verdict.** Emit this block **last**, verbatim shape (replace each `A|B` with the
    one option that applies — never leave the pipe in):
 
 ```
