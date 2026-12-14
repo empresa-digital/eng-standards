@@ -445,6 +445,91 @@ rules:
       preserved: deliver the result, enriched with the failure report, instead of hiding
       either.
 
+  - id: u-no-silent-drops
+    topic: Error handling
+    severity: blocker
+    lintable: false
+    sources: ["distill 2026-12-14 (two review sightings + watch list since 2026-09-30)"]
+    principle: >
+      Code that deliberately discards an input — an incoming event it does not act on, a
+      message a filter rejects, a record of a type it does not handle — must keep two cases
+      apart. (1) Inputs that are KNOWN and intentionally ignored are listed explicitly by
+      their declared discriminator (event name, type field), each returning an explicit
+      "ignored" result. (2) Everything else is UNRECOGNIZED: it is logged at error level
+      with the identifiers needed to find it (event name, payload id, related entity ids)
+      before it is dropped. Never fold both cases into one silent bucket, and never decide
+      what an input is from an incidental shape (which fields happen to be present) when
+      the input carries an explicit discriminator. A filter that drops user-originated
+      input (contact forms, inbound messages) must log every drop, because a false
+      positive there is a lost customer that nobody can see.
+    wrong:
+      description: >
+        A webhook decoder classifies events by which fields happen to be present, and any
+        event it does not map ends up as Unknown, which the handler discards with no log.
+        A provider event that matters (for example a declined recurring charge) vanishes.
+      code: |
+        func decode(p payload) Event {
+            if p.Authorization != nil && p.Payment == nil { // shape, not event name
+                return authorizationEvent(p)
+            }
+            if p.Payment != nil {
+                return paymentEvent(p)
+            }
+            return Event{Status: StatusUnknown} // ignored and unmapped look the same
+        }
+
+        // handler
+        if event.Status == StatusUnknown {
+            return nil // dropped: no log, no metric
+        }
+    right:
+      description: >
+        Dispatch on the event name. Known-but-irrelevant events return an explicit
+        "ignored" result; anything unmapped is logged at error level with its ids before
+        it is acknowledged.
+      code: |
+        var ignoredEvents = map[string]bool{"SUBSCRIPTION_UPDATED": true, "ACCOUNT_STATUS_UPDATED": true}
+
+        func decode(p payload) (Event, error) {
+            switch {
+            case strings.HasPrefix(p.Event, "AUTHORIZATION_"):
+                return authorizationEvent(p), nil
+            case strings.HasPrefix(p.Event, "PAYMENT_"):
+                return paymentEvent(p), nil
+            case ignoredEvents[p.Event]:
+                return Event{}, ErrNothingToBeDone
+            }
+            return Event{}, UnrecognizedEventError{Event: p.Event, PayloadID: p.ID}
+        }
+
+        // handler
+        var unrecognized UnrecognizedEventError
+        if errors.As(err, &unrecognized) {
+            logger.Error("unrecognized webhook event", "event", unrecognized.Event, "payloadId", unrecognized.PayloadID)
+            return nil // still acknowledged so the provider does not retry forever
+        }
+    reason: >
+      A single silent "unknown" bucket hides two different things: noise someone chose to
+      ignore, and real inputs that the code was never taught to handle. The second kind is
+      a bug, and it is only found when someone notices the business effect (a payment that
+      never shows as paid, a customer message that never arrived), usually much later.
+      Listing the ignored cases explicitly documents the decision, and logging the rest at
+      error level turns every unmapped input into a visible defect the first time it
+      happens. Classifying by an incidental field shape works only by coincidence and
+      breaks silently when the provider adds a new event with the same fields. This rule is
+      the input-side companion of u-never-fail-silently (which covers degraded outputs)
+      and does not conflict with u-no-defensive-code-for-impossible-states: an input from
+      an external system that the code does not recognize is a possible state, not an
+      impossible one.
+    solution: >
+      Reviewers: flag any branch that drops or acknowledges an input without acting on it
+      when that branch (a) is reached both by intentionally ignored and by unmapped inputs,
+      or (b) emits no log. Ask for an explicit list of ignored cases keyed on the input's
+      declared discriminator, and for an error-level log carrying identifiers on the
+      fallthrough. Logging a drop does not require returning an error to the sender:
+      acknowledging the input (for example answering 200 to a webhook) is fine once it is
+      logged.
+
   - id: u-no-dead-scaffolding
     topic: Cleanliness
     severity: nit
